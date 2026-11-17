@@ -56,6 +56,55 @@ scaffold_1	prediction	three_prime_UTR	38260	38477	.	-	.	ID=UTR3_10;Parent=mRNA_1
 scaffold_1	prediction	exon			38154	38208	.	-	.	ID=exon_10_3;Parent=mRNA_10
 scaffold_1	prediction	three_prime_UTR	38154	38208	.	-	.	ID=UTR3_10;Parent=mRNA_10
 
+TODO: 
+1) update import and output to reflect following facts
+2) merge changes back to the main code base
+
+
+While exon, gene, and mRNA features in GFF3 must have globally unique IDs per feature, CDS—along with UTR and match features—is explicitly defined in the GFF3 spec 
+as a multi-line disjoint feature where identical IDs group segments into one biological entity.
+
+In the GFF3 specification, the feature types explicitly defined as **multi-line disjoint features** (meaning multiple lines share the exact same `ID` attribute to represent a single biological entity) are:
+
+1. **`CDS`** (Coding Sequence) — multiple coding segments spliced together to form one continuous protein.
+2. **UTR features** — specifically **`five_prime_UTR`** and **`three_prime_UTR`** (or generic **`UTR`**), when a UTR is interrupted by an intron and spans multiple exons.
+3. **Alignment / Match features** — **`match`**, **`cDNA_match`**, **`EST_match`**, **`nucleotide_match`**, and **`protein_match`** (used for gapped sequence alignments where multiple HSPs belong to a single hit).
+
+---
+
+### Features That Must NEVER Share an `ID`
+
+All other standard Sequence Ontology feature types represent contiguous genomic intervals and must have a globally unique `ID` on every single line:
+
+* **`gene`**
+* **`mRNA`** (and other transcripts like `tRNA`, `rRNA`, `ncRNA`, `lnc_RNA`)
+* **`exon`** (each exon is an independent entity, even if shared across isoforms)
+* **`intron`**
+* **`start_codon`** / **`stop_codon`** (unless split across a splice junction, in which case `CDS` phase/coordinates handle the split)
+
+
+Example data:
+##gff-version 3
+##sequence-region chr1 1 20000
+# Parent gene spanning the entire locus (1000 to 6500)
+chr1	maker	gene	1000	6500	.	+	.	ID=gene-ABC1;Name=ABC1;gbkey=Gene;gene=ABC1
+
+# Isoform 1: 3 exons, 3 CDS segments (full-length protein)
+chr1	maker	mRNA	1000	6500	0.96	+	.	ID=rna-ABC1.1;Parent=gene-ABC1;Name=ABC1-RA;product=ABC1 protein isoform 1
+chr1	maker	exon	1000	1450	.	+	.	ID=exon-ABC1.1-1;Parent=rna-ABC1.1
+chr1	maker	exon	2800	3412	.	+	.	ID=exon-ABC1.1-2;Parent=rna-ABC1.1
+chr1	maker	exon	5100	6500	.	+	.	ID=exon-ABC1.1-3;Parent=rna-ABC1.1
+chr1	maker	CDS	1120	1450	.	+	0	ID=cds-ABC1.1;Parent=rna-ABC1.1;product=ABC1 protein isoform 1
+chr1	maker	CDS	2800	3412	.	+	2	ID=cds-ABC1.1;Parent=rna-ABC1.1;product=ABC1 protein isoform 1
+chr1	maker	CDS	5100	5640	.	+	0	ID=cds-ABC1.1;Parent=rna-ABC1.1;product=ABC1 protein isoform 1
+
+# Isoform 2: 2 exons, 2 CDS segments (skips the middle exon)
+chr1	maker	mRNA	1000	6500	0.82	+	.	ID=rna-ABC1.2;Parent=gene-ABC1;Name=ABC1-RB;product=ABC1 protein isoform 2
+chr1	maker	exon	1000	1450	.	+	.	ID=exon-ABC1.2-1;Parent=rna-ABC1.2
+chr1	maker	exon	5100	6500	.	+	.	ID=exon-ABC1.2-2;Parent=rna-ABC1.2
+chr1	maker	CDS	1120	1450	.	+	0	ID=cds-ABC1.2;Parent=rna-ABC1.2;product=ABC1 protein isoform 2
+chr1	maker	CDS	5100	5640	.	+	2	ID=cds-ABC1.2;Parent=rna-ABC1.2;product=ABC1 protein isoform 2
+
  * 
  * 
  */
