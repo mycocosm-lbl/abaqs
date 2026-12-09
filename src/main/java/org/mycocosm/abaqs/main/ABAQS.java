@@ -1,6 +1,7 @@
 package org.mycocosm.abaqs.main;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -138,7 +139,7 @@ public class ABAQS implements BatchRunnableCli {
 	public static final CliOption<Double> SUSPECTED_DOMAINS_CDS_MASKED_CUTOFF = CliOption.optionalDoubleWithArgument("sdc", "suspected-domain-masked-cutoff", "(optional) masked CDS cutoff for TE detection with suspected TE Pfam domains, NaN mean always TE, default="+DEFAULT_SUSPECTED_DOMAINS_CDS_MASKED_CUTOFF,DEFAULT_SUSPECTED_DOMAINS_CDS_MASKED_CUTOFF);
 	public static final CliOption<Boolean> VERBOSE = CliOption.optionalBooleanNoArgument("v", "verbose", "(optional) produce verbose output");
 	public static final CliOption<Path> VERBOSE_OUTPUT_FOLDER = CliOption.optionalPathWithArgument("vo", "verbose-output-folder", "(optional) output folder for verbose output, will save supplemental data during computation  in that folder");
-	public static final CliOption<Path> WORKING_DIR = CliOption.optionalPathWithArgument("wd", "working-dir", "(optional) working directory for use in process of computations, default to current", Path.of("."));
+	public static final CliOption<Path> WORKING_DIR = CliOption.optionalPathWithArgument("wd", "working-dir", "(optional) working directory for use in process of computations, default to current", null);
 
 	private final Logger logger;
 
@@ -188,6 +189,14 @@ public class ABAQS implements BatchRunnableCli {
 		double suspectedDomainCDSMaskedCutoff = SUSPECTED_DOMAINS_CDS_MASKED_CUTOFF.getOptionValue(options);
 		int proteinLengthBinning = PROTEIN_LENGTCH_BINNING.getOptionValue(options);
 		Path workingDir = WORKING_DIR.getOptionValue(options);
+		if (workingDir==null) {
+			String tmpDir = System.getenv("TMPDIR");
+			if (tmpDir!=null) {
+				workingDir = Path.of(tmpDir);
+			} else {
+				workingDir = Path.of(".");
+			}
+		}
 		String interproCommand = INTERPRO_COMMAND_LINE.getOptionValue(options);
 		String buscoCommand = BUSCO_COMMAND_LINE.getOptionValue(options);
 
@@ -790,12 +799,15 @@ public class ABAQS implements BatchRunnableCli {
 			FilesHelper.createFolder(buscoWorkingDir);
 			Path buscoProteinFasta = buscoWorkingDir.resolve("busco-proteins.fasta");
 			dumpFasta(logger, proteins, buscoProteinFasta, fastaWidth, StopCodonsRemove.none);
-			Path buscoOutput = buscoWorkingDir.resolve("busco-output");
-			CollectionsHelper.addAll(command, "--mode", "prot", "--in", buscoProteinFasta.getFileName().toString(), "--out", buscoOutput.getFileName().toString(), "--force");
-			LoggerHelper.log(logger, Level.INFO, "Computing BUSCO using command line '%s'", command.stream().collect(Collectors.joining(" ")));
+			Path buscoOutput = buscoWorkingDir.resolve("busco-output").toAbsolutePath();
+			CollectionsHelper.addAll(command, "--mode", "prot", "--in", buscoProteinFasta.toAbsolutePath().toString(), "--out_path", buscoWorkingDir.toString(),  "--out", buscoOutput.getFileName().toString(), "--force");
+			LoggerHelper.log(logger, Level.INFO, "Computing BUSCO using command line '%s' in directory: '%s'", command.stream().collect(Collectors.joining(" ")), buscoWorkingDir);
 			ProcessBuilder builder = new ProcessBuilder(command);
 			Process run = builder
-			.directory(workingDir.toFile())
+			.directory(buscoWorkingDir.toFile())
+			.redirectError(ProcessBuilder.Redirect.INHERIT)
+			.redirectOutput(ProcessBuilder.Redirect.INHERIT)
+			.redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")))
 			.start();
 			int output = run.waitFor();
 			if (output!=0) {
@@ -1038,7 +1050,7 @@ public class ABAQS implements BatchRunnableCli {
 			Path interproWorkingDir = workingDir.resolve("interpro");
 			String translatedInterproCommand = substituteWorkingDir(interproCommand, interproWorkingDir.toString());
 			TextHelper.splitAndParceToCollection(command, translatedInterproCommand, PatternHelper.SPACE_LINE, s->s);
-			CollectionsHelper.addAll(command, "--applications", "Pfam", "--formats", "TSV");
+			CollectionsHelper.addAll(command, "--applications", "Pfam", "--formats", "TSV", "--tempdir",interproWorkingDir.toString());
 			FilesHelper.createFolder(interproWorkingDir);
 			Path interproProteinFasta = interproWorkingDir.resolve("interpro-proteins.fasta");
 			dumpFasta(logger, proteins, interproProteinFasta, fastaWidth, StopCodonsRemove.all);
@@ -1048,6 +1060,9 @@ public class ABAQS implements BatchRunnableCli {
 			ProcessBuilder builder = new ProcessBuilder(command);
 			Process run = builder
 			.directory(workingDir.toFile())
+			.redirectError(ProcessBuilder.Redirect.INHERIT)
+			.redirectOutput(ProcessBuilder.Redirect.INHERIT)
+			.redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")))
 			.start();
 			int output = run.waitFor();
 			if (output!=0) {
