@@ -611,6 +611,9 @@ public class ABAQS implements BatchRunnableCli {
 		final double totalCount = (double) proteins.size();
 		Map<Integer,Double> ret = new HashMap<>(binnedRecords.length);
 		if (verbose || verboseOutputFolder!=null) {
+			if (verboseOutputFolder!=null) {
+				FilesHelper.createFolder(verboseOutputFolder);
+			}
 			Path verboseOutput = verboseOutputFolder!=null?verboseOutputFolder.resolve(BINS_VERBOSE_FILE):null;
 			try (PrintWriter out = new PrintWriter(FilesHelper.newPrintWriterOrStdOutput(verboseOutput))) {
 				out.format("%s\t%s\t%s\t%s\t%s\t%s\n", "bin","start","end","count","nosmalized count","list");
@@ -1071,7 +1074,8 @@ public class ABAQS implements BatchRunnableCli {
 			ret = loadDomains(logger, interproDomainsOutput, DEFAULT_DOMAINS_MAPPER, totalAddedDomains, totalSkippedLines, verbose);
 			LoggerHelper.log(logger, Level.WARNING, "Done Interpro analisys");
 		} else {
-			LoggerHelper.log(logger, Level.WARNING, "No domains file or Interpro command line specified");
+			LoggerHelper.log(logger, Level.WARNING, "No domains file or Interpro command line specified, assuming no domains");
+			ret = new HashMap<>();
 		}
 		LoggerHelper.log(logger, Level.INFO, "Total added %,d domains to %,d unique proteins",totalAddedDomains.intValue(), ret.size());
 		if (totalSkippedLines.intValue()>0) {
