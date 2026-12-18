@@ -1,6 +1,7 @@
 package org.mycocosm.framework.text;
 
 import java.io.UnsupportedEncodingException;
+import java.math.BigInteger;
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -1229,16 +1230,17 @@ public class TextHelper {
 		return ret;
 	}
 
-	private static final Pattern ALL_NUMBERS = Pattern.compile("\\d+");
+	// 9,223,372,036,854,775,807
+	private static final Pattern ALL_NUMBERS_UP_TO_18_LEtters = Pattern.compile("\\d+");
 	private static final class StringOrNumber {
 		private String str=null;
-		private Long num=null;
+		private BigInteger num=null;
 
 		private StringOrNumber(String str) {
 			this.str=str;
 			this.num=null;
 		}
-		private StringOrNumber(Long num) {
+		private StringOrNumber(BigInteger num) {
 			this.str=null;
 			this.num=num;
 		}
@@ -1265,7 +1267,7 @@ public class TextHelper {
 	private static final List<StringOrNumber> splitStringsAndNumbers(String s1) {
 		List<StringOrNumber> ret = new ArrayList<>();
 		if (!isNullOrEmpty(s1)) {
-			Matcher m = ALL_NUMBERS.matcher(s1);
+			Matcher m = ALL_NUMBERS_UP_TO_18_LEtters.matcher(s1);
 			int begin = 0;
 			while (m.find()) {
 				int start = m.start(0);
@@ -1274,7 +1276,7 @@ public class TextHelper {
 					String sub = s1.substring(begin,m.start(0));
 					ret.add(new StringOrNumber(sub));
 				} 
-				Long num = Long.valueOf(s1.substring(start, end));
+				BigInteger num = new BigInteger (s1.substring(start, end),10);
 				ret.add(new StringOrNumber(num));
 				begin = end;
 			}		
