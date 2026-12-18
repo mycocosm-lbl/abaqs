@@ -78,20 +78,8 @@ import org.mycocosm.sequence.SequenceValidateOption;
 import org.mycocosm.sequence.SequenceHelper.StopCodonsRemove;
 
 /*
- * IS 2026-09-04
-Update the default PLD to the one attached. DONE
 
-Automatic cleaning of the data. 
-- Can we provide either a list of TE models or a cleaned version without TE proteins?
-- Can we also include a 1 gene per locus cleaning. i.e: select only the longest model.
 
-Can it read gtf? Else, I will write to the reviewer that users can use gffread to convert gtf to gff3.
-
-Use Neucr2 as test case
-
- */
-
-/*
 --input-gff /scratch/abaqs/Aalte1_ExternalModels_2026-03-05.gff3.gz
 --input-domains /scratch/abaqs/Aalte1_GeneCatalog_proteins_20190828_IPR.tab.gz
 --busco-data C:99.3%[S:98.9%,D:0.4%],F:0.3%,M:0.4%,n:758
@@ -143,7 +131,7 @@ public class ABAQS implements BatchRunnableCli {
 
 	private final Logger logger;
 
-	public static final String VERSION = "1.0"; 
+	public static final String VERSION = "1.1"; 
 
 
 	private ABAQS(Logger logger) {
